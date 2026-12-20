@@ -245,7 +245,7 @@ def watch_as_child(
         family.code,
         httponly=True,
         samesite="lax",
-        max_age=3600,
+        max_age=72 * 3600,
     )
     return response
 

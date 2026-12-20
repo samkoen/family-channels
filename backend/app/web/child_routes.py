@@ -20,6 +20,7 @@ templates = Jinja2Templates(
 )
 CHILD_COOKIE = "yt_child_session"
 FAMILY_COOKIE = "yt_child_family"
+FAMILY_COOKIE_MAX_AGE = 72 * 3600
 
 
 def _child_session(request: Request) -> dict | None:
@@ -33,6 +34,37 @@ def _clear_child_cookies(response: RedirectResponse) -> RedirectResponse:
     response.delete_cookie(CHILD_COOKIE)
     response.delete_cookie(FAMILY_COOKIE)
     return response
+
+
+def _set_family_cookie(response, code: str):
+    response.set_cookie(
+        FAMILY_COOKIE,
+        code,
+        httponly=True,
+        samesite="lax",
+        max_age=FAMILY_COOKIE_MAX_AGE,
+    )
+    return response
+
+
+def _profiles_page(
+    request: Request,
+    families: FamilyService,
+    children: ChildRepository,
+    code: str,
+    error: str | None = None,
+    status_code: int = 200,
+):
+    family = families.repo.get_by_code(code)
+    if not family:
+        return None
+    kids = children.list_by_family(family.id)
+    response = templates.TemplateResponse(
+        "child_profiles.html",
+        ui_ctx(request, children=kids, family_code=code, error=error),
+        status_code=status_code,
+    )
+    return _set_family_cookie(response, code)
 
 
 def _parent_owns_family(request: Request, family_id: str) -> bool:
@@ -57,13 +89,21 @@ def _require_child(
 @router.get("/watch", response_class=HTMLResponse)
 def child_entry(
     request: Request,
+    families: FamilyService = Depends(family_service),
     children: ChildRepository = Depends(child_repo),
 ):
     session = _child_session(request)
     if session and children.get(session["child_id"]):
         return RedirectResponse("/watch/home", status_code=303)
     if session:
-        return _clear_child_cookies(RedirectResponse("/watch", status_code=303))
+        stale = RedirectResponse("/watch", status_code=303)
+        stale.delete_cookie(CHILD_COOKIE)
+        return stale
+    code = request.cookies.get(FAMILY_COOKIE, "").strip().upper()
+    if code:
+        profiles = _profiles_page(request, families, children, code)
+        if profiles is not None:
+            return profiles
     return templates.TemplateResponse("child_join.html", ui_ctx(request, error=None))
 
 
@@ -82,13 +122,7 @@ def child_join(
             ui_ctx(request, error="not_found"),
             status_code=404,
         )
-    kids = children.list_by_family(family.id)
-    response = templates.TemplateResponse(
-        "child_profiles.html",
-        ui_ctx(request, children=kids, family_code=code),
-    )
-    response.set_cookie(FAMILY_COOKIE, code, httponly=True, samesite="lax", max_age=3600)
-    return response
+    return _profiles_page(request, families, children, code)
 
 
 @router.post("/watch/select")
@@ -107,16 +141,18 @@ def child_select(
     try:
         check_child_pin(child.pin_hash, pin)
     except PermissionError:
-        kids = children.list_by_family(family.id)
-        return templates.TemplateResponse(
-            "child_profiles.html",
-            ui_ctx(request, children=kids, family_code=code, error="invalid_child_pin"),
+        return _profiles_page(
+            request,
+            families,
+            children,
+            code,
+            error="invalid_child_pin",
             status_code=401,
         )
     token = make_child_token(child.id, family.id)
     response = RedirectResponse("/watch/home", status_code=303)
     response.set_cookie(CHILD_COOKIE, token, httponly=True, samesite="lax", max_age=72 * 3600)
-    return response
+    return _set_family_cookie(response, family.code)
 
 
 @router.get("/watch/home", response_class=HTMLResponse)
@@ -373,5 +409,4 @@ def child_can_play_json(
 def child_leave():
     response = RedirectResponse("/watch", status_code=303)
     response.delete_cookie(CHILD_COOKIE)
-    response.delete_cookie(FAMILY_COOKIE)
     return response

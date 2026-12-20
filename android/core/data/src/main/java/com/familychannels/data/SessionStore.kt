@@ -42,7 +42,6 @@ class SessionStore(private val context: Context) {
     suspend fun clearSession() {
         context.dataStore.edit { prefs ->
             prefs.remove(tokenKey)
-            prefs.remove(familyKey)
             prefs.remove(childKey)
         }
     }

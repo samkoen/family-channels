@@ -100,6 +100,7 @@ private fun FamilyApp(repo: FamilyRepositoryImpl, store: SessionStore) {
             } else {
                 FamilyNav(
                     repo = repo,
+                    store = store,
                     strings = strings,
                     boot = currentBoot,
                     onToggleLang = {
@@ -115,6 +116,7 @@ private fun FamilyApp(repo: FamilyRepositoryImpl, store: SessionStore) {
 @Composable
 private fun FamilyNav(
     repo: FamilyRepositoryImpl,
+    store: SessionStore,
     strings: Strings,
     boot: AppBoot,
     onToggleLang: () -> Unit,
@@ -181,7 +183,7 @@ private fun FamilyNav(
                         leaving = true
                         scope.launch {
                             LeaveSessionUseCase(repo)()
-                            joinCode = ""
+                            joinCode = store.familyCode().orEmpty()
                             nav.navigate("join") {
                                 popUpTo("home") { inclusive = true }
                             }
