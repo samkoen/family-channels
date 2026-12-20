@@ -173,11 +173,11 @@ class FamilyRepositoryQuotaTest {
     }
 
     @Test
-    fun leaveClearsSessionAndKeepsLanguage() = runBlocking {
+    fun leaveClearsChildSessionAndKeepsFamily() = runBlocking {
         store.setLang("en")
         repo.leave()
         assertEquals(null, store.token())
-        assertEquals(null, store.familyCode())
+        assertEquals("ABCD", store.familyCode())
         assertEquals(null, store.childId())
         assertEquals("en", store.lang())
         assertFalse(repo.restoreSession())

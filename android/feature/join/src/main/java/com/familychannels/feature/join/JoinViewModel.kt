@@ -25,6 +25,10 @@ class JoinViewModel(
     private val _state = MutableStateFlow(JoinUiState(code = initialCode))
     val state: StateFlow<JoinUiState> = _state
 
+    init {
+        if (initialCode.isNotBlank()) submitCode()
+    }
+
     fun onCodeChange(value: String) {
         _state.value = _state.value.copy(code = value, error = null)
     }
