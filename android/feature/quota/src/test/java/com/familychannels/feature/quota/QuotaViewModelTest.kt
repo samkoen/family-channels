@@ -67,6 +67,7 @@ private class FakeQuotaRepo(
 ) : FamilyRepository {
     override suspend fun join(familyCode: String): List<ChildProfile> = emptyList()
     override suspend fun createSession(familyCode: String, childId: String, pin: String) = "token"
+    override suspend fun leave() = Unit
     override suspend fun listChannels(): List<Channel> = emptyList()
     override suspend fun listVideos(channelId: String, offset: Int) =
         com.familychannels.domain.model.VideoPage(emptyList(), hasMore = false)

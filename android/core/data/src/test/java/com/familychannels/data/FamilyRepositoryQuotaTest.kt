@@ -25,6 +25,7 @@ import retrofit2.converter.moshi.MoshiConverterFactory
 @Config(manifest = Config.NONE, sdk = [28])
 class FamilyRepositoryQuotaTest {
     private lateinit var server: MockWebServer
+    private lateinit var store: SessionStore
     private lateinit var repo: FamilyRepositoryImpl
 
     @Before
@@ -38,7 +39,8 @@ class FamilyRepositoryQuotaTest {
             .build()
             .create(ChildApi::class.java)
         val context: Context = ApplicationProvider.getApplicationContext()
-        val store = SessionStore(context)
+        store = SessionStore(context)
+        store.clear()
         store.saveSession("test-token", "ABCD", "child-1")
         repo = FamilyRepositoryImpl(api, store)
     }
@@ -168,5 +170,16 @@ class FamilyRepositoryQuotaTest {
             emptyStore,
         )
         assertFalse(emptyRepo.restoreSession())
+    }
+
+    @Test
+    fun leaveClearsSessionAndKeepsLanguage() = runBlocking {
+        store.setLang("en")
+        repo.leave()
+        assertEquals(null, store.token())
+        assertEquals(null, store.familyCode())
+        assertEquals(null, store.childId())
+        assertEquals("en", store.lang())
+        assertFalse(repo.restoreSession())
     }
 }

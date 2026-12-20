@@ -43,6 +43,10 @@ class FamilyRepositoryImpl(
         }
     }
 
+    override suspend fun leave() {
+        store.clearSession()
+    }
+
     override suspend fun listChannels(): List<Channel> {
         return mapApiErrors {
             api.channels(auth()).map {

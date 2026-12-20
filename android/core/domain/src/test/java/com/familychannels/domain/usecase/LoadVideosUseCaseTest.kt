@@ -24,6 +24,7 @@ class LoadVideosUseCaseTest {
 private open class EmptyRepo : FamilyRepository {
     override suspend fun join(familyCode: String) = emptyList<com.familychannels.domain.model.ChildProfile>()
     override suspend fun createSession(familyCode: String, childId: String, pin: String) = ""
+    override suspend fun leave() = Unit
     override suspend fun listChannels() = emptyList<com.familychannels.domain.model.Channel>()
     override suspend fun listVideos(channelId: String, offset: Int) =
         com.familychannels.domain.model.VideoPage(emptyList(), hasMore = false)

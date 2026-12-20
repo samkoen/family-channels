@@ -9,6 +9,7 @@ import com.familychannels.domain.model.WatchQuota
 interface FamilyRepository {
     suspend fun join(familyCode: String): List<ChildProfile>
     suspend fun createSession(familyCode: String, childId: String, pin: String = ""): String
+    suspend fun leave()
     suspend fun listChannels(): List<Channel>
     suspend fun listVideos(channelId: String, offset: Int = 0): VideoPage
     suspend fun getQuota(): WatchQuota

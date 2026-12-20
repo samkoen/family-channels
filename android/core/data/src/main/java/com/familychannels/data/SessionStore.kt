@@ -39,6 +39,14 @@ class SessionStore(private val context: Context) {
     suspend fun lang(): String =
         context.dataStore.data.map { it[langKey] ?: "fr" }.first()
 
+    suspend fun clearSession() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(tokenKey)
+            prefs.remove(familyKey)
+            prefs.remove(childKey)
+        }
+    }
+
     suspend fun clear() {
         context.dataStore.edit { it.clear() }
     }

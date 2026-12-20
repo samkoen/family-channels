@@ -32,6 +32,7 @@ import com.familychannels.data.FamilyRepositoryImpl
 import com.familychannels.data.SessionStore
 import com.familychannels.domain.usecase.CanWatchUseCase
 import com.familychannels.domain.usecase.JoinFamilyUseCase
+import com.familychannels.domain.usecase.LeaveSessionUseCase
 import com.familychannels.domain.usecase.LoadChannelsUseCase
 import com.familychannels.domain.usecase.LoadVideosUseCase
 import com.familychannels.feature.home.HomeScreen
@@ -119,6 +120,9 @@ private fun FamilyNav(
     onToggleLang: () -> Unit,
 ) {
     val nav = rememberNavController()
+    val scope = rememberCoroutineScope()
+    var joinCode by remember { mutableStateOf(boot.familyCode) }
+    var leaving by remember { mutableStateOf(false) }
     val quotaVm = remember {
         QuotaViewModel(CanWatchUseCase(repo), repo)
     }
@@ -135,8 +139,8 @@ private fun FamilyNav(
     }
     NavHost(navController = nav, startDestination = boot.start) {
         composable("join") {
-            val vm = remember {
-                JoinViewModel(JoinFamilyUseCase(repo), repo, boot.familyCode)
+            val vm = remember(joinCode) {
+                JoinViewModel(JoinFamilyUseCase(repo), repo, joinCode)
             }
             JoinScreen(
                 viewModel = vm,
@@ -170,6 +174,19 @@ private fun FamilyNav(
                 onChannelClick = { channel ->
                     if (quota?.canWatch != false) {
                         nav.navigate("videos/${channel.id}")
+                    }
+                },
+                onLeave = {
+                    if (!leaving) {
+                        leaving = true
+                        scope.launch {
+                            LeaveSessionUseCase(repo)()
+                            joinCode = ""
+                            nav.navigate("join") {
+                                popUpTo("home") { inclusive = true }
+                            }
+                            leaving = false
+                        }
                     }
                 },
             )

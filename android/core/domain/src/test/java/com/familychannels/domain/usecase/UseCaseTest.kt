@@ -48,10 +48,20 @@ class ParseChannelIdTest {
     }
 }
 
+class LeaveSessionUseCaseTest {
+    @Test
+    fun clearsChildSession() = runBlocking {
+        val repo = FakeRepo()
+        LeaveSessionUseCase(repo)()
+        assertTrue(repo.left)
+    }
+}
+
 private class FakeRepo(
     private val canWatch: Boolean = true,
 ) : FamilyRepository {
     var lastJoinCode: String? = null
+    var left: Boolean = false
 
     override suspend fun join(familyCode: String): List<ChildProfile> {
         lastJoinCode = familyCode
@@ -59,6 +69,9 @@ private class FakeRepo(
     }
 
     override suspend fun createSession(familyCode: String, childId: String, pin: String) = "token"
+    override suspend fun leave() {
+        left = true
+    }
     override suspend fun listChannels(): List<Channel> = emptyList()
     override suspend fun listVideos(channelId: String, offset: Int) =
         com.familychannels.domain.model.VideoPage(emptyList(), hasMore = false)

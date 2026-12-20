@@ -39,6 +39,7 @@ import com.familychannels.ui.components.AppBackground
 import com.familychannels.ui.components.BrandMark
 import com.familychannels.ui.components.ChevronGlyph
 import com.familychannels.ui.components.ErrorBanner
+import com.familychannels.ui.components.LanguageChip
 import com.familychannels.ui.components.LoadingPanel
 import com.familychannels.ui.components.QuotaBadge
 import com.familychannels.ui.components.ScreenHeader
@@ -55,6 +56,7 @@ fun HomeScreen(
     quotaLabel: String,
     quota: WatchQuota?,
     onChannelClick: (Channel) -> Unit,
+    onLeave: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     AppBackground(modifier = Modifier.fillMaxSize()) {
@@ -62,7 +64,11 @@ fun HomeScreen(
             ScreenHeader(
                 title = strings.channels,
                 subtitle = strings.appName,
-                trailing = { BrandMark(size = 44.dp) },
+                trailing = {
+                    LanguageChip(label = strings.leave, onClick = onLeave)
+                    Spacer(modifier = Modifier.size(8.dp))
+                    BrandMark(size = 44.dp)
+                },
             )
             Spacer(modifier = Modifier.height(18.dp))
             if (quota != null) {
