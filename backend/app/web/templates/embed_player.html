@@ -87,7 +87,7 @@
     dbg("embed page origin=" + location.origin);
     dbg("video={{ video_id }}");
   </script>
-  <script src="/static/player_guard.js?v=3"></script>
+  <script src="/static/player_guard.js?v=4"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     var videoId = "{{ video_id }}";
@@ -165,6 +165,20 @@
     setTimeout(function () {
       if (typeof YT === "undefined") dbg("TIMEOUT: YT undefined after 8s");
     }, 8000);
+    (function keepScreenAwake() {
+      var lock = null;
+      async function requestLock() {
+        try {
+          if (navigator.wakeLock && document.visibilityState === "visible") {
+            lock = await navigator.wakeLock.request("screen");
+          }
+        } catch (err) {}
+      }
+      requestLock();
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") requestLock();
+      });
+    })();
   </script>
 </body>
 </html>

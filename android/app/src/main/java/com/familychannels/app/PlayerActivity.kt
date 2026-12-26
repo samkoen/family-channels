@@ -14,6 +14,7 @@ import android.util.Log
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -82,12 +83,17 @@ class PlayerActivity : ComponentActivity() {
             return
         }
 
+        // WebView video does not inhibit the tablet sleep timer. Without this,
+        // many devices turn the screen off after about a minute and playback stops.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
         val root = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
         }
 
         webView = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
+            keepScreenOn = true
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -247,10 +253,16 @@ class PlayerActivity : ComponentActivity() {
                 request: WebResourceRequest?,
             ): WebResourceResponse? {
                 val url = request?.url?.toString().orEmpty()
+                val dest = requestHeader(request, "Sec-Fetch-Dest")
+                // Only navigations can leave the app. Blocking YouTube XHR/stats
+                // (qoe, ptracking, get_video_info) pauses the player on the gray
+                // play button, which then ignores taps.
+                if (!PlayerNavPolicy.isNavigationDest(dest, request?.isForMainFrame == true)) {
+                    return super.shouldInterceptRequest(view, request)
+                }
                 val leaveId = PlayerNavPolicy.leaveAppVideoId(url)
                 if (leaveId != null) {
-                    val dest = requestHeader(request, "Sec-Fetch-Dest")
-                    if (leaveId != videoId && dest in NAV_FETCH_DEST) {
+                    if (leaveId != videoId) {
                         handler.post { playRelatedInApp(leaveId) }
                     }
                     log("blockRes", url)
@@ -269,8 +281,15 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!::webView.isInitialized) return
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         webView.onResume()
-        webView.resumeTimers()
+        if (loadStarted && !quotaStopped) {
+            webView.evaluateJavascript(
+                "try{if(typeof player!=='undefined'&&player.playVideo)player.playVideo();}catch(e){}",
+                null,
+            )
+        }
         if (!loadStarted && !quotaStopped) {
             lifecycleScope.launch {
                 val repo = watchRepo()
@@ -289,8 +308,10 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        webView.onPause()
-        webView.pauseTimers()
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (::webView.isInitialized) {
+            webView.onPause()
+        }
         super.onPause()
     }
 
@@ -823,11 +844,13 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        webView.apply {
-            stopLoading()
-            loadUrl("about:blank")
-            removeAllViews()
-            destroy()
+        if (::webView.isInitialized) {
+            webView.apply {
+                stopLoading()
+                loadUrl("about:blank")
+                removeAllViews()
+                destroy()
+            }
         }
         super.onDestroy()
     }
@@ -841,8 +864,6 @@ class PlayerActivity : ComponentActivity() {
         private const val SERVER_HOST = "family-channels.onrender.com"
         private const val SERVER_BASE = "https://$SERVER_HOST"
         private val VIDEO_ID_RE = Regex("^[\\w-]{6,20}$")
-        private val NAV_FETCH_DEST = setOf("document", "iframe", "frame")
-
         private fun requestHeader(request: WebResourceRequest?, name: String): String {
             val headers = request?.requestHeaders ?: return ""
             return headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }

@@ -51,10 +51,17 @@
 
   function lockIframe(iframe) {
     if (!iframe || iframe.nodeName !== "IFRAME") return;
-    if (iframe.getAttribute("sandbox") !== SANDBOX) {
-      iframe.setAttribute("sandbox", SANDBOX);
+    // Rewriting sandbox/allow on a live YouTube iframe reloads it and leaves
+    // the gray play button stuck. Only lock iframes that have not started.
+    var src = iframe.getAttribute("src") || "";
+    if (!src) {
+      if (iframe.getAttribute("sandbox") !== SANDBOX) {
+        iframe.setAttribute("sandbox", SANDBOX);
+      }
+      if (iframe.getAttribute("allow") !== ALLOW) {
+        iframe.setAttribute("allow", ALLOW);
+      }
     }
-    iframe.setAttribute("allow", ALLOW);
   }
 
   function watchIframes() {

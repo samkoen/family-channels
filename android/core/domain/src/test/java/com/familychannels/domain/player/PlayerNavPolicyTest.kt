@@ -132,6 +132,24 @@ class PlayerNavPolicyTest {
         assertNull(
             PlayerNavPolicy.leaveAppVideoId("https://www.youtube.com/embed/otherVideo99"),
         )
+        assertNull(
+            PlayerNavPolicy.leaveAppVideoId(
+                "https://www.youtube.com/api/stats/qoe?v=otherVideo99",
+            ),
+        )
+        assertNull(
+            PlayerNavPolicy.leaveAppVideoId(
+                "https://www.youtube.com/ptracking?v=otherVideo99",
+            ),
+        )
+        assertNull(
+            PlayerNavPolicy.leaveAppVideoId(
+                "https://www.youtube.com/get_video_info?v=otherVideo99",
+            ),
+        )
+        assertTrue(PlayerNavPolicy.isNavigationDest("iframe", isMainFrame = false))
+        assertFalse(PlayerNavPolicy.isNavigationDest("empty", isMainFrame = false))
+        assertFalse(PlayerNavPolicy.isNavigationDest("xmlhttprequest", isMainFrame = false))
         assertNull(PlayerNavPolicy.leaveAppVideoId("https://$server/embed/$videoId"))
         assertEquals(
             videoId,

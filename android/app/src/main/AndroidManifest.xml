@@ -25,6 +25,7 @@
             android:name=".PlayerActivity"
             android:exported="false"
             android:hardwareAccelerated="true"
+            android:keepScreenOn="true"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
     </application>

@@ -24,7 +24,7 @@
     </div>
   </section>
 </main>
-<script src="/static/player_guard.js?v=3"></script>
+<script src="/static/player_guard.js?v=4"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 (function () {
@@ -161,6 +161,20 @@
     lastTick = now;
     consume(elapsedMin);
   }, 15000);
+
+  (function keepScreenAwake() {
+    async function requestLock() {
+      try {
+        if (navigator.wakeLock && document.visibilityState === "visible") {
+          await navigator.wakeLock.request("screen");
+        }
+      } catch (e) {}
+    }
+    requestLock();
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") requestLock();
+    });
+  })();
 })();
 </script>
 {% endblock %}

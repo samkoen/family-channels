@@ -88,12 +88,35 @@ object PlayerNavPolicy {
             }
         }
         if (!looksLikeYouTube(raw)) return null
+        // Stats / player XHR URLs often carry v=VIDEO_ID. Those are not exits.
+        if (!isYouTubeNavigationUrl(raw)) return null
         if (raw.contains("/embed/", ignoreCase = true) &&
             !raw.contains("/watch", ignoreCase = true)
         ) {
             return null
         }
         return looseVideoId.find(raw)?.groupValues?.get(1)?.takeIf { videoIdRegex.matches(it) }
+    }
+
+    fun isNavigationDest(dest: String, isMainFrame: Boolean): Boolean {
+        val value = dest.lowercase()
+        if (value in setOf("document", "iframe", "frame")) return true
+        return value.isEmpty() && isMainFrame
+    }
+
+    private fun isYouTubeNavigationUrl(url: String): Boolean {
+        val raw = url.lowercase()
+        if (raw.startsWith("intent:") || raw.startsWith("youtube:") ||
+            raw.startsWith("vnd.youtube:")
+        ) {
+            return true
+        }
+        val uri = parse(url) ?: return false
+        val host = uri.host?.lowercase().orEmpty()
+        if (host == "youtu.be" || host.endsWith(".youtu.be")) return true
+        if (!isYouTubeHost(host)) return false
+        val head = uri.path.orEmpty().trimEnd('/').trimStart('/').substringBefore('/')
+        return head in setOf("watch", "shorts", "live", "embed")
     }
 
     private fun looksLikeYouTube(url: String): Boolean {

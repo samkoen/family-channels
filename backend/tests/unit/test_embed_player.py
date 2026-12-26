@@ -14,10 +14,11 @@ def test_embed_player_is_locked_to_one_video_and_16x9():
     assert "requestCanPlay" in html
     assert "onCanPlayResult" in html
     assert "id === pendingId" in html
-    assert "/static/player_guard.js" in html
+    assert "/static/player_guard.js?v=4" in html
     assert "FamilyPlayerGuard.install" in html
     assert "FamilyPlayerGuard.createPlayer" in html
     assert "loadVideoById" in html
+    assert "wakeLock" in html
     assert "https://www.youtube.com/embed/" not in html
 
 
@@ -50,3 +51,4 @@ def test_child_player_reverts_related_when_can_play_fails():
     assert "videoId = next" not in catch
     assert "/static/player_guard.js" in html
     assert "videos.json" in html
+    assert "wakeLock" in html
